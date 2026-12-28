@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光之守卫与小小光医 · 小世界 Demo</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+<h1>光之守卫与小小光医 · 小世界 Demo</h1>
+<p class="small">两人运动量对等：战士（爸妈）打怪、祭祀（宝宝）回血并解围；一起刷小怪攒经验金币、升级解锁新动作、打装备，打不过 Boss 就回去继续刷。平板横屏显示，纯 HTML，最终可打 Android APK。</p>
+
+<div class="card" style="margin-top:16px">
+<h2>三端入口</h2>
+<div class="linkbox" id="links">
+<a class="rolelink host" href="/host.html"><b>平板横屏大屏（推荐横放）</b><div class="small">/host.html · 一键自动演示 / 两个大按钮</div></a>
+<a class="rolelink adult" href="/player.html?role=adult"><b>战士手机 · 爸妈</b><div class="small">/player.html?role=adult · 深蹲 / 挥砍</div></a>
+<a class="rolelink child" href="/player.html?role=child"><b>祭祀手机 · 宝宝</b><div class="small">/player.html?role=child · 深蹲 / 祈光 / 举臂解围</div></a>
+</div>
+<div class="hint">首次试玩：直接打开平板横屏页，点「▶ 自动演示一遍」看完整循环；再用两个大按钮自己试；最后接两台手机真测动作。</div>
+</div>
+
+<div class="card" style="margin-top:16px">
+<h2>本机地址（供手机输入）</h2>
+<div id="netinfo" class="small">读取中…</div>
+</div>
+
+<div class="grid3" style="margin-top:16px">
+<div class="card"><h3>运动量对等</h3><p class="small">每轮双方各深蹲 ×3 + 主动作 ×1（共 4 次）；大屏实时对比双方动作数，差太多会提示「等等队友」，并配语音口令与动作大图标。</p></div>
+<div class="card"><h3>成长与软墙</h3><p class="small">击杀 8 只出精英（祭祀画圈清诅咒），累计 12 只开放 Boss；打不过随时回去刷怪，装备与等级全保留。</p></div>
+<div class="card"><h3>本轮范围</h3><p class="small">1 个副本、3 类怪、6 级动作解锁、3 部位装备与祝福；全屏暗影林地场景与 AI 生成立绘；不含公网联机、摄像头、音频与 APK 打包。</p></div>
+</div>
+</div>
+<script src="/shared.js"></script>
+<script>
+api('/api/config').then(d => {
+  const box = document.getElementById('netinfo');
+  const ips = d.ips || [];
+  box.innerHTML = '<p>本机：<code>http://127.0.0.1:' + d.port + '</code></p>' +
+    (ips.length ? '<p>手机同 Wi-Fi 请用：<b>' + ips.map(ip => '<code>http://' + ip + ':' + d.port + '</code>').join('　') + '</b></p>' : '<p>未检测到局域网 IP。</p>');
+}).catch(() => { document.getElementById('netinfo').textContent = '服务未就绪'; });
+</script>
+</body>
+</html>

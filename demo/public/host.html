@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暗影林地 · 战士与祭祀的亲子冒险</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="gameStage">
+  <div class="scene" id="scene">
+    <div class="parallax far" id="parallaxFar"></div>
+    <div class="parallax mid" id="parallaxMid"></div>
+
+    <header class="hud">
+      <div class="hudLeft">
+        <span class="layerTag" id="layerTag">暗影林地 1-1</span>
+        <span class="lv" id="lvText">Lv1</span>
+        <div class="expbar"><span id="expBar" style="width:0%"></span></div>
+        <span class="hudSmall" id="expText">0 / 50</span>
+        <span class="pill">💰 <b id="goldText">0</b></span>
+        <span class="pill">祝福 <b id="blessText">Lv1</b></span>
+        <span class="pill time" id="sessionClock">00:00</span>
+        <span class="hudSmall" id="killProgress">已击败小怪 0 / 12</span>
+      </div>
+      <div class="hudTools">
+        <button class="btn-demo" id="demoBtn">▶ 自动演示一遍</button>
+        <button class="btn-plain" id="voiceBtn">🔊 口令开</button>
+        <button class="btn-plain" id="reset">↺ 重来</button>
+        <button class="btn-plain" id="guideBtn">手机怎么玩？</button>
+        <button class="btn-plain" id="advancedToggle">▾ 调试</button>
+      </div>
+    </header>
+
+    <section class="sceneArea" id="sceneArea">
+      <div class="callout" id="callout">一起刷怪，攒经验升级！</div>
+      <div class="breach" id="breach" style="display:none">
+        <div class="breachRing"><span id="breachSec">3</span>s</div>
+        <div class="breachText" id="breachText">破绽！<b>只有祭祀举臂能救</b></div>
+      </div>
+      <div class="dropBeam" id="dropBeam" style="display:none"><div class="dropCard" id="dropCard"></div></div>
+      <div class="comboBeam" id="comboBeam" style="display:none">家庭合体技！</div>
+
+      <!-- 队伍共享血条：挂在两位英雄头顶上方 -->
+      <div class="partyHud" id="partyHud">
+        <div class="partyRow"><span>🛡 队伍生命（战士与祭祀共享）</span><b id="partyHpText">100 / 100</b></div>
+        <div class="partyBar"><span id="partyHpBar" style="width:100%"></span></div>
+      </div>
+
+      <div class="actor hero adultActor walk" id="adultActor">
+        <div class="actorPlate"><span class="tag adult">战士 · 爸妈</span><b id="adultWork">动作 0</b></div>
+        <div class="groundShadow"></div>
+        <img id="adultImg" src="/assets/warrior_slash3.png" alt="战士">
+      </div>
+
+      <div class="actor hero childActor walk" id="childActor">
+        <div class="actorPlate"><span class="tag child">祭祀 · 宝宝</span><b id="healCount">救到 0 次</b></div>
+        <div class="groundShadow"></div>
+        <img id="childImg" src="/assets/priest_idle_right.png" alt="祭祀">
+      </div>
+
+      <!-- 怪物血条：挂在怪物头顶，随怪物体型移动 -->
+      <div class="actor monsterActor" id="monsterActor">
+        <div class="targetHud" id="targetHud">
+          <div class="targetRow"><span id="targetName">腐叶史莱姆</span><b id="targetHp">60 / 60</b></div>
+          <div class="hpBar"><span id="targetHpBar" style="width:100%"></span></div>
+        </div>
+        <div class="groundShadow"></div>
+        <img id="monsterImg" src="/assets/mob_slime.png" alt="怪物">
+      </div>
+
+      <div class="parallax near" id="parallaxNear"></div>
+      <div class="fxLayer" id="fxLayer"></div>
+      <div class="toast" id="toast" style="display:none"></div>
+      <div class="bossChoice" id="bossChoice" style="display:none">
+        <button class="btn boss" id="challengeBtn">⚔ 挑战 Boss</button>
+        <button class="btn" id="keepFarmingBtn">继续刷小怪（攒等级装备）</button>
+      </div>
+    </section>
+
+    <footer class="actionBar">
+      <div class="rolePanel adultPanel" id="adultPanel">
+        <div class="roleHead"><span class="tag adult">战士 · 爸妈</span><b>动作 <span id="adultWorkNum">0</span></b></div>
+        <div class="roleMain"><span class="bigIcon" id="adultIcon">🦵</span><span class="roleAction" id="adultAction">深蹲 ×3 → 挥砍</span></div>
+        <div class="skillRow" id="adultSkills"></div>
+      </div>
+
+      <div class="centerMeta">
+        <div class="workLine">运动量：<b id="workPair">战士 0 ｜ 祭祀 0</b> <span id="workGap" class="warn"></span></div>
+        <div class="unlockLine" id="unlockLine">下一动作解锁 · Lv2</div>
+        <div class="logline" id="logline">准备开始</div>
+      </div>
+
+      <div class="rolePanel childPanel" id="childPanel">
+        <div class="roleHead"><span class="tag child">祭祀 · 宝宝</span><b>动作 <span id="childWorkNum">0</span></b></div>
+        <div class="roleMain"><span class="bigIcon" id="childIcon">🦵</span><span class="roleAction" id="childAction">深蹲 ×3 → 祈光</span></div>
+        <div class="skillRow" id="childSkills"></div>
+      </div>
+    </footer>
+  </div>
+
+  <details id="advanced" class="advancedDrawer">
+    <summary>▾ 详细数据与逐个动作调试按钮</summary>
+    <div class="grid2" style="margin-top:10px">
+      <div class="card">
+        <h2>逐个动作调试</h2>
+        <div>
+          <button class="btn adult" data-role="adult" data-action="squat">战士 深蹲</button>
+          <button class="btn adult" data-role="adult" data-action="slash">战士 挥砍</button>
+          <button class="btn adult" data-role="adult" data-action="jump">战士 开合跳(Lv3)</button>
+          <button class="btn adult" data-role="adult" data-action="circle">战士 画圈(Lv4)</button>
+        </div>
+        <div style="margin-top:6px">
+          <button class="btn child" data-role="child" data-action="squat">祭祀 深蹲</button>
+          <button class="btn child" data-role="child" data-action="pray">祭祀 祈光</button>
+          <button class="btn child" data-role="child" data-action="arm_raise">祭祀 举臂解围</button>
+          <button class="btn child" data-role="child" data-action="jump">祭祀 开合跳(Lv3)</button>
+          <button class="btn child" data-role="child" data-action="circle">祭祀 画圈清诅咒(Lv4)</button>
+        </div>
+        <div class="footbtns" style="margin-top:10px">
+          <button class="btn-plain" id="enhanceAdult">强化战士装备（20💰）</button>
+          <button class="btn-plain" id="enhanceChild">强化祭祀装备（20💰）</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>事件流与连接</h2>
+        <div class="log" id="log" style="max-height:180px"></div>
+        <div class="small" id="online" style="margin-top:8px">连接中…</div>
+        <div id="guide" style="display:none;margin-top:10px">
+          <h2>两台手机真玩 · 3 步</h2>
+          <p class="small"><b>①</b> 手机与平板连同一个 Wi-Fi，浏览器打开下面地址；<b>②</b> 点「开启动作感应」允许，再点「开始个人标定」做 3 次主动作（自动结束）；<b>③</b> 战士手机绑手臂/腰包，祭祀手机放软布腕带，两人看着平板横屏、听语音口令一起刷怪。动作次数完全对等，不用替对方代练。</p>
+          <div id="netinfo" class="small"></div>
+        </div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<div class="reportModal" id="reportModal" style="display:none">
+  <div class="reportCard">
+    <h2>🏅 家庭运动报告</h2>
+    <div class="small" id="reportSub">这一局一起锻炼了 12 分钟</div>
+    <div class="reportGrid">
+      <div><b id="reportWork">0 / 0</b><small>战士 / 祭祀 动作次数</small></div>
+      <div><b id="reportHeals">0</b><small>救到爸爸妈妈次数</small></div>
+      <div><b id="reportCombos">0</b><small>家庭合体技次数</small></div>
+      <div><b id="reportKcal">0</b><small>估算消耗（千卡）[PLACEHOLDER]</small></div>
+    </div>
+    <button class="btn-demo" id="closeReport">继续冒险</button>
+  </div>
+</div>
+
+<script src="/shared.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let latest = null, demoTimer = null, demoStart = 0;
+const busy = { adult: false, child: false };
+const voice = new VoiceCoach('coopVoice_host', true);
+document.addEventListener('pointerdown', () => voice.unlock(), { once: true });
+function renderVoiceBtn() { $('voiceBtn').textContent = voice.enabled ? '🔊 口令开' : '🔇 口令关'; }
+renderVoiceBtn();
+$('voiceBtn').addEventListener('click', () => {
+  voice.unlock();
+  voice.setEnabled(!voice.enabled);
+  renderVoiceBtn();
+  if (voice.enabled) voice.say('语音口令已打开', true);
+});
+
+// 三层视差持续向左滚动：英雄在画面中始终朝右推进，遇怪降速但不停
+const PARALLAX = [
+  { el: $('parallaxFar'), width: 2880, speed: 12, x: 0 },
+  { el: $('parallaxMid'), width: 2048, speed: 30, x: 0 },
+  { el: $('parallaxNear'), width: 2048, speed: 66, x: 0 }
+];
+let scrollRate = 1, lastFrame = performance.now();
+function scrollTick(t) {
+  const dt = Math.min(0.05, (t - lastFrame) / 1000);
+  lastFrame = t;
+  for (const l of PARALLAX) {
+    l.x = (l.x + l.speed * scrollRate * dt) % l.width;
+    l.el.style.backgroundPositionX = (-l.x) + 'px';
+  }
+  requestAnimationFrame(scrollTick);
+}
+requestAnimationFrame(scrollTick);
+
+// 角色一致性：同一角色只使用同一套立绘，动作靠姿态帧 + 位移/光效表达
+const FRAMES = {
+  adultIdle: '/assets/warrior_slash3.png',       // 与 warrior_slash1 同一人（棕发蓝金铠甲）
+  adultSlash: ['/assets/warrior_slash1.png', '/assets/warrior_slash3.png'],
+  childIdle: '/assets/priest_idle_right.png',    // 祈光不换立绘，避免法杖/画风跳变
+  mobIdle: { mob: '/assets/mob_slime.png', elite: '/assets/mob_elite.png', boss: '/assets/boss_lord.png' }
+};
+function playFrames(actorEl, imgEl, frames, frameMs) {
+  if (actorEl.dataset.playing) return;
+  actorEl.dataset.playing = '1';
+  let i = 0;
+  const step = () => {
+    if (i < frames.length) { imgEl.src = frames[i++]; setTimeout(step, frameMs); }
+    else {
+      actorEl.dataset.playing = '';
+      if (actorEl.id === 'adultActor') imgEl.src = FRAMES.adultIdle;
+      else if (actorEl.id === 'childActor') imgEl.src = FRAMES.childIdle;
+      else imgEl.src = FRAMES.mobIdle[imgEl.dataset.kind || 'mob'];
+    }
+  };
+  step();
+}
+function spawnFx(cls, lifeMs) {
+  const el = document.createElement('div');
+  el.className = cls;
+  $('fxLayer').appendChild(el);
+  setTimeout(() => el.remove(), lifeMs);
+}
+let lastSig = '', lastLevel = 1, lastHeals = 0, lastCombos = 0, lastMisses = 0;
+let lastDropIdx = 0, lastTargetHp = null, lastAdultActions = 0, lastChildActions = 0, lastBossKills = 0;
+let lastPartyHp = null, lastMobAttackAt = 0, lastAdultAttackAt = 0, lastChildCastAt = 0, lastPhase = '';
+let sessionStart = Date.now(), reportShown = false;
+
+function coach(snap) {
+  const s = snap.state, w = snap.config.WORLD;
+  if (s.level > lastLevel) voice.say(`升级啦，${s.level} 级，解锁新动作`, true);
+  else if (s.level < lastLevel) voice.cancel();
+  lastLevel = s.level;
+  if (s.stats.windowHeals > lastHeals) voice.say('救到啦！两人各补三下动作', true);
+  else if (s.stats.windowHeals < lastHeals) voice.cancel();
+  lastHeals = s.stats.windowHeals;
+  if (s.stats.comboFired > lastCombos) voice.say('家庭合体技！', true);
+  lastCombos = s.stats.comboFired;
+  if (s.misses > lastMisses) voice.say('没救到，再来一次，马上举臂', true);
+  lastMisses = s.misses;
+  if (s.phase === 'recover' && lastPhase === 'rescue') voice.say('救场追击完成', false);
+  lastPhase = s.phase;
+
+  const total = s.adult.workReps + s.child.workReps;
+  const gap = total ? Math.abs(s.adult.workReps - s.child.workReps) / total : 0;
+  const slot = !s.bossActive
+    ? (s.bossUnlocked ? 'bossReady' : (s.eliteCursed ? 'curse' : (gap > w.workGapLimit ? 'gap' : 'farm')))
+    : s.phase;
+  const sig = s.bossActive + '|' + slot;
+  if (sig === lastSig) return;
+  lastSig = sig;
+  const map = {
+    window: ['祭祀举臂！救爸爸妈妈！', true],
+    rescue: ['救到了！两人各补三下动作', true],
+    telegraph: ['注意，光圈快亮了，准备举手', true],
+    idle: ['Boss 战开始，战士深蹲挥砍，祭祀留意光圈', false],
+    bossReady: ['Boss 关已开放，可以挑战，也可以继续刷小怪', false],
+    curse: ['精英带诅咒，宝宝画个圈清掉它', false],
+    gap: ['等等队友，两个人动作次数要一样', false],
+    farm: ['一起深蹲，再挥砍祈光', false]
+  };
+  const m = map[slot];
+  if (m) voice.say(m[0], m[1]);
+}
+
+const pct = (v, m) => Math.max(0, Math.min(100, v / Math.max(1, m) * 100)) + '%';
+const MONSTER_IMG = FRAMES.mobIdle;
+function dotsHtml(need, done) {
+  return need > 1
+    ? `<span class="repsDots">${Array.from({ length: need }, (_, i) => `<span class="dot ${i < done ? 'done' : ''}"></span>`).join('')}</span>`
+    : '';
+}
+function skillChips(role, level, s, inWindow) {
+  const list = role === 'adult'
+    ? [['🦵', '深蹲', 'squat', 1], ['⚔️', '挥砍', 'slash', 1], ['💥', '重斩', 'slash', 2], ['🤸', '开合跳', 'jump', 3], ['🌀', '画圈', 'circle', 4]]
+    : [['🦵', '深蹲', 'squat', 1], ['🙏', '祈光', 'pray', 1], ['✋', '举臂解围', 'arm_raise', 1], ['✨', '圣光涌动', 'pray', 2], ['🤸', '开合跳', 'jump', 3], ['🌀', '画圈清咒', 'circle', 4]];
+  return list.map(([ic, name, action, lv]) => {
+    const locked = level < lv;
+    const left = locked ? 0 : Math.ceil(((s.skillCd[role][action] || 0) - Date.now()) / 1000);
+    const cd = left > 0;
+    const hot = inWindow && role === 'child' && action === 'arm_raise';
+    return `<span class="chip ${locked ? 'locked' : ''} ${cd ? 'cd' : ''} ${hot ? 'hot' : ''}">${ic} ${name}${locked ? ' Lv' + lv : (cd ? '<span class="cdNum">' + left + 's</span>' : '')}</span>`;
+  }).join('');
+}
+function floatText(text, kind) {
+  const el = document.createElement('div');
+  el.className = 'floatNum ' + (kind || 'dmg');
+  el.textContent = text;
+  $('fxLayer').appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+function replay(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 700);
+}
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.style.display = 'none'; }, 3200);
+}
+function showReport(s) {
+  const mins = Math.max(1, Math.round((Date.now() - sessionStart) / 60000));
+  $('reportSub').textContent = `这一局一起锻炼了约 ${mins} 分钟`;
+  $('reportWork').textContent = `${s.adult.workReps} / ${s.child.workReps}`;
+  $('reportHeals').textContent = s.stats.windowHeals;
+  $('reportCombos').textContent = s.stats.comboFired;
+  $('reportKcal').textContent = Math.round((s.adult.workReps + s.child.workReps) * 0.55); // [PLACEHOLDER] 每次动作估算
+  $('reportModal').style.display = 'flex';
+  reportShown = true;
+}
+
+function render(snap) {
+  const s = snap.state, cfg = snap.config, w = cfg.WORLD;
+  latest = snap;
+  if (s.level < lastLevelOnScene || s.stats.drops < lastDropIdx || s.stats.comboFired < lastCombosOnScene) {
+    lastLevelOnScene = 1; lastCombosOnScene = 0; lastAdultActions = 0; lastChildActions = 0;
+    lastBossKills = 0; lastDropIdx = 0; lastTargetHp = null; lastPartyHp = null;
+  }
+
+  scrollRate = s.bossActive ? 0.15 : 1.0;
+  $('layerTag').textContent = `暗影林地 1-${s.layer}`;
+  $('lvText').textContent = `Lv${s.level}`;
+  $('expBar').style.width = pct(s.exp, w.expBase + w.expStep * (s.level - 1));
+  $('expText').textContent = `${s.exp} / ${w.expBase + w.expStep * (s.level - 1)}`;
+  $('goldText').textContent = s.gold;
+  $('blessText').textContent = `Lv${s.blessLevel}`;
+  const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+  $('sessionClock').textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+  if (elapsed >= 12 * 60 && !reportShown) showReport(s);
+
+  $('partyHpText').textContent = `${Math.round(s.party.hp)} / ${s.party.maxHp}`;
+  $('partyHpBar').style.width = pct(s.party.hp, s.party.maxHp);
+  if (lastPartyHp !== null && s.party.hp < lastPartyHp) {
+    replay($('partyHud'), 'hit');
+    floatText('-' + (lastPartyHp - s.party.hp), 'party');
+  }
+  lastPartyHp = s.party.hp;
+  $('adultWork').textContent = `动作 ${s.adult.workReps}`;
+  $('adultWorkNum').textContent = s.adult.workReps;
+  $('childWorkNum').textContent = s.child.workReps;
+  $('healCount').textContent = `救到 ${s.child.healCount} 次`;
+
+  const kind = s.bossActive ? 'boss' : (s.eliteAlive ? 'elite' : 'mob');
+  const mimg = $('monsterImg');
+  if (mimg.dataset.kind !== kind) {
+    mimg.src = MONSTER_IMG[kind];
+    mimg.dataset.kind = kind;
+    $('monsterActor').className = 'actor monsterActor size-' + kind;
+    replay($('monsterActor'), 'enter');
+  }
+  $('targetName').textContent = (s.bossActive ? 'BOSS · ' : (s.eliteAlive ? '精英 · ' : '')) + s.target.name + (s.eliteCursed ? ' [诅咒：输出降低]' : '');
+  $('targetHp').textContent = `${s.target.hp} / ${s.target.maxHp}`;
+  $('targetHpBar').style.width = pct(s.target.hp, s.target.maxHp);
+  $('killProgress').textContent = s.bossActive
+    ? `Boss 战 · 连携 ${s.combo}/${cfg.COMBO.threshold}`
+    : `小怪 ${s.mobsKilled}/${w.bossAfterMobs} · ${w.eliteAfterMobs}只出精英`;
+
+  const inWindow = s.bossActive && s.phase === 'window';
+  const inRescue = s.bossActive && s.phase === 'rescue';
+  const left = Math.max(0, Math.ceil((s.phaseEndsAt - Date.now()) / 1000));
+  const callout = $('callout');
+  if (!s.bossActive) {
+    callout.className = 'callout farming';
+    callout.innerHTML = s.bossUnlocked
+      ? '<b>Boss 关已开放！</b><small>可挑战，也可继续刷小怪攒等级和装备</small>'
+      : (s.eliteAlive
+        ? '<b>精英出现！祭祀画圈清诅咒</b><small>两人动作次数保持一致</small>'
+        : '<b>一起刷怪，攒经验升级！</b><small>两人动作次数保持一致，轮流点下方动作栏</small>');
+  } else {
+    callout.className = 'callout ' + s.phase;
+    const map = {
+      idle: ['Boss 蓄势中', '战士深蹲蓄力 + 挥砍，祭祀留意读条光圈'],
+      telegraph: ['⚠️ 光圈要亮了', '祭祀准备，马上举一次手'],
+      window: ['🟠 现在！祭祀举臂！', `${left} 秒内举臂锁住破绽，战士此刻无法自救`],
+      rescue: ['✅ 救到了！两人补动作', `战士 ${s.rescue.adultDone}/${cfg.RESCUE.followReps} · 祭祀 ${s.rescue.childDone}/${cfg.RESCUE.followReps}，补满拿全额连携（余 ${left}s）`],
+      recover: ['✅ 救场完成！', '继续输出，攒满连携放家庭合体技']
+    };
+    const m = map[s.phase] || ['Boss 战', ''];
+    callout.innerHTML = `<b>${m[0]}</b><small>${m[1]}</small>`;
+  }
+  $('sceneArea').classList.toggle('inWindow', inWindow);
+  $('breach').style.display = (s.bossActive && (s.phase === 'window' || s.phase === 'rescue' || s.phase === 'telegraph')) ? 'flex' : 'none';
+  $('breach').className = 'breach ' + s.phase;
+  $('breachSec').textContent = (s.phase === 'window' || s.phase === 'rescue') ? left : '准备';
+  $('breachText').innerHTML = s.phase === 'rescue'
+    ? `救场追击 <b>两人各补 ${cfg.RESCUE.followReps} 下</b>`
+    : '破绽！<b>只有祭祀举臂能救</b>';
+  $('bossChoice').style.display = (s.bossUnlocked && !s.bossActive) ? 'flex' : 'none';
+
+  const need = cfg.ACTION.squatReps;
+  const aDone = Math.min(need, s.adult.chargeReps), cDone = Math.min(need, s.child.chargeReps);
+  const followNeed = cfg.RESCUE.followReps;
+  $('adultPanel').className = 'rolePanel adultPanel' + (inWindow ? ' dim' : (busy.adult ? ' dim' : ' focus'));
+  $('childPanel').className = 'rolePanel childPanel' + (inWindow ? ' urgent' : (inRescue ? ' urgent' : (busy.child ? ' dim' : '')));
+  $('adultIcon').textContent = inWindow ? '📣' : (inRescue ? '🦵' : (aDone < need ? '🦵' : '⚔️'));
+  $('childIcon').textContent = inWindow ? '✋' : (inRescue ? '🙏' : (cDone < need ? '🦵' : (s.eliteCursed && !s.bossActive ? '🌀' : '🙏')));
+  $('adultAction').innerHTML = inWindow ? '等祭祀救场'
+    : (inRescue ? `补动作 ×${Math.max(0, followNeed - s.rescue.adultDone)}${dotsHtml(followNeed, Math.min(followNeed, s.rescue.adultDone))}`
+      : (aDone < need ? `深蹲 ×${need - aDone}${dotsHtml(need, aDone)}` : (s.combo >= cfg.COMBO.threshold ? '挥砍！合体技' : '挥砍 ×1')));
+  $('childAction').innerHTML = inWindow ? '⭐ 马上举臂救爸妈！'
+    : (inRescue ? `补动作 ×${Math.max(0, followNeed - s.rescue.childDone)}${dotsHtml(followNeed, Math.min(followNeed, s.rescue.childDone))}`
+      : (cDone < need ? `深蹲 ×${need - cDone}${dotsHtml(need, cDone)}` : (s.eliteCursed && !s.bossActive ? '画圈清诅咒 + 祈光' : '祈光 ×1')));
+  $('adultSkills').innerHTML = skillChips('adult', s.level, s, inWindow);
+  $('childSkills').innerHTML = skillChips('child', s.level, s, inWindow);
+
+  const total = s.adult.workReps + s.child.workReps;
+  const gap = total ? Math.abs(s.adult.workReps - s.child.workReps) / total : 0;
+  $('workPair').textContent = `战士 ${s.adult.workReps} ｜ 祭祀 ${s.child.workReps}`;
+  $('workGap').textContent = gap > w.workGapLimit ? '⚠️ 等等队友' : '';
+  const unlocks = [[2, '蓄力重斩 / 圣光涌动'], [3, '开合跳（双端对等）'], [4, '画圈聚怪 / 清诅咒']];
+  const next = unlocks.find(x => x.lv > s.level);
+  $('unlockLine').textContent = next ? `下一动作解锁 · Lv${next.lv}：${next[1]}` : '已解锁全部动作组 · 继续刷装备与强化';
+  $('logline').innerHTML = s.log.slice(0, 1).map(x =>
+    `<span class="w ${x.who}">${escapeHtml(x.who)}</span> ${escapeHtml(x.text)}`).join('') || '准备开始';
+  $('log').innerHTML = s.log.slice(0, 18).map(x =>
+    `<div class="row"><span class="t">${fmtClock(x.t)}</span><span class="w ${x.who}">${escapeHtml(x.who)}</span><span>${escapeHtml(x.text)}</span></div>`
+  ).join('');
+  $('online').textContent = '在线设备：' + snap.online.length;
+
+  // 战斗演出：逐帧攻击、受击掉血、剑光、圣光柱、怪物反击、掉落光柱
+  if (lastTargetHp !== null && s.target.hp < lastTargetHp) {
+    floatText('-' + (lastTargetHp - s.target.hp), 'dmg');
+    replay($('monsterActor'), 'hit');
+  }
+  lastTargetHp = s.target.hp;
+  if (s.fx.lastAdultAttackAt > lastAdultAttackAt) {
+    playFrames($('adultActor'), $('adultImg'), FRAMES.adultSlash, 115);
+    replay($('adultActor'), 'attack');
+    spawnFx('swordArc', 460);
+  }
+  lastAdultAttackAt = s.fx.lastAdultAttackAt;
+  if (s.fx.lastChildCastAt > lastChildCastAt) {
+    replay($('childActor'), 'cast');
+    spawnFx('holyPillar', 620);
+    floatText(inWindow || inRescue ? '救到啦！' : '+ 圣光', 'heal');
+  }
+  lastChildCastAt = s.fx.lastChildCastAt;
+  if (s.fx.lastMobAttackAt > lastMobAttackAt) {
+    // 不换朝向相反的攻击立绘，统一朝左扑击 + 绿色冲击特效
+    replay($('monsterActor'), 'monsterAttack');
+    spawnFx('leafBurst', 420);
+  }
+  lastMobAttackAt = s.fx.lastMobAttackAt;
+  if (s.stats.levelUps > 0 && s.level > lastLevelOnScene) toast(`升级啦！Lv${s.level} · 解锁新动作`);
+  lastLevelOnScene = s.level;
+  if (s.stats.comboFired > lastCombosOnScene) {
+    $('comboBeam').style.display = 'block';
+    setTimeout(() => { $('comboBeam').style.display = 'none'; }, 1200);
+  }
+  lastCombosOnScene = s.stats.comboFired;
+  if (s.stats.bossesKilled > lastBossKills) toast(`BOSS 击破！暗影林地推进到 1-${s.layer}`);
+  lastBossKills = s.stats.bossesKilled;
+  if (s.lastDrop && s.stats.drops !== lastDropIdx) {
+    lastDropIdx = s.stats.drops;
+    const it = s.lastDrop.item;
+    $('dropCard').innerHTML = `<b>${it.quality === 'rare' ? '稀有' : (it.quality === 'fine' ? '精良' : '普通')} · ${escapeHtml(it.name)}</b><small>${s.lastDrop.kept ? '已自动穿戴' : '已分解 → 祝福结晶'}</small>`;
+    $('dropBeam').style.display = 'block';
+    setTimeout(() => { $('dropBeam').style.display = 'none'; }, 2800);
+  }
+  coach(snap);
+}
+let lastLevelOnScene = 1, lastCombosOnScene = 0;
+
+async function sendSmart(role, action, fallback) {
+  if (!latest) return;
+  const s = latest.state;
+  const use = (s.skillCd[role][action] || 0) > Date.now() ? (fallback || 'squat') : action;
+  await api('/api/event', { role, action: use, amplitudeRatio: 1.0 });
+}
+
+async function doRound(role) {
+  if (busy[role] || !latest) return;
+  const s = latest.state, cfg = latest.config;
+  if (s.bossActive && s.phase === 'window') {
+    if (role === 'child') { await api('/api/event', { role: 'child', action: 'arm_raise', amplitudeRatio: 1.0 }); return; }
+    toast('破绽期战士救不了自己，快喊祭祀举臂！');
+    voice.say('破绽期救不了自己，快喊宝宝举臂', true);
+    return;
+  }
+  if (s.bossActive && s.phase === 'rescue') {
+    await sendSmart(role, role === 'adult' ? 'slash' : 'pray', 'squat');
+    return;
+  }
+  busy[role] = true;
+  render(latest);
+  try {
+    for (let i = s[role].chargeReps; i < cfg.ACTION.squatReps; i++) {
+      await api('/api/event', { role, action: 'squat', amplitudeRatio: 1.0 });
+      await sleep(360);
+    }
+    await sleep(120);
+    await sendSmart(role, role === 'adult' ? 'slash' : 'pray', 'squat');
+  } finally { busy[role] = false; if (latest) render(latest); }
+}
+
+function stopDemo() {
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+  $('demoBtn').textContent = '▶ 自动演示一遍';
+}
+function startDemo() {
+  $('demoBtn').textContent = '■ 停止演示';
+  toast('正在自动演示：刷怪 → 升级解锁 → 掉装 → Boss → 两段式救场 → 合体技，约 1–2 分钟');
+  api('/api/reset', {}).then(() => {
+    sessionStart = Date.now(); reportShown = false;
+    demoStart = Date.now();
+    let adultTurn = false;
+    demoTimer = setInterval(async () => {
+      try {
+        const snap = await api('/api/state');
+        const s = snap.state, cfg = snap.config;
+        if (Date.now() - demoStart > 180000) { stopDemo(); toast('演示超时已停止，可点「重来」手动试'); return; }
+        if (s.layer >= 2 && !s.bossActive) {
+          stopDemo();
+          toast('演示完成：已刷怪、升级、掉装并打过 Boss！点「重来」自己点动作栏试');
+          return;
+        }
+        adultTurn = !adultTurn;
+        if (s.bossActive) {
+          if (s.phase === 'window') await api('/api/event', { role: 'child', action: 'arm_raise', amplitudeRatio: 1.0 });
+          else if (s.phase === 'rescue') {
+            if (adultTurn) await sendSmart('adult', 'slash', 'squat');
+            else await sendSmart('child', 'pray', 'squat');
+          } else if (s.phase === 'telegraph') return;
+          else if (s.combo >= cfg.COMBO.threshold && adultTurn) await api('/api/event', { role: 'adult', action: 'slash', amplitudeRatio: 1.0 });
+          else await sendSmart(adultTurn ? 'adult' : 'child', adultTurn ? 'slash' : 'pray', 'squat');
+        } else if (s.bossUnlocked) {
+          await api('/api/boss', { action: 'challenge' });
+        } else if (adultTurn) {
+          await sendSmart('adult', s.adult.chargeReps < cfg.ACTION.squatReps ? 'squat' : 'slash', 'squat');
+        } else {
+          await sendSmart('child', s.child.chargeReps < cfg.ACTION.squatReps ? 'squat' : 'pray', 'squat');
+        }
+      } catch (_) { stopDemo(); }
+    }, 420);
+  });
+}
+
+api('/api/join', { role: 'host' }).then(r => {
+  sessionStorage.setItem('coopClientId', r.clientId);
+  connectStream(snap => { latest = snap; render(snap); });
+});
+api('/api/config').then(d => {
+  const ips = d.ips || [];
+  $('netinfo').innerHTML = ips.length
+    ? '战士手机：<b>http://' + ips[0] + ':' + d.port + '/player.html?role=adult</b><br>祭祀手机：<b>http://' + ips[0] + ':' + d.port + '/player.html?role=child</b>'
+    : '未检测到局域网 IP。';
+});
+
+$('demoBtn').addEventListener('click', () => demoTimer ? stopDemo() : startDemo());
+$('reset').addEventListener('click', () => {
+  stopDemo(); voice.cancel(); lastSig = ''; lastTargetHp = null; lastPartyHp = null;
+  lastDropIdx = latest ? latest.state.stats.drops : 0;
+  sessionStart = Date.now(); reportShown = false;
+  toast(''); api('/api/reset', {});
+});
+$('adultPanel').addEventListener('click', () => { voice.unlock(); doRound('adult'); });
+$('childPanel').addEventListener('click', () => { voice.unlock(); doRound('child'); });
+$('challengeBtn').addEventListener('click', () => api('/api/boss', { action: 'challenge' }));
+$('keepFarmingBtn').addEventListener('click', () => toast('继续刷小怪：攒经验、金币和装备，Boss 入口一直保留'));
+$('enhanceAdult').addEventListener('click', () => api('/api/equip', { action: 'enhance', role: 'adult' }));
+$('enhanceChild').addEventListener('click', () => api('/api/equip', { action: 'enhance', role: 'child' }));
+$('guideBtn').addEventListener('click', () => { $('advanced').open = true; $('guide').style.display = 'block'; $('advanced').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+$('advancedToggle').addEventListener('click', () => { $('advanced').open = !$('advanced').open; });
+$('closeReport').addEventListener('click', () => { $('reportModal').style.display = 'none'; });
+document.querySelectorAll('[data-role]').forEach(btn => {
+  btn.addEventListener('click', () => api('/api/event', { role: btn.dataset.role, action: btn.dataset.action, amplitudeRatio: 1.0 }));
+});
+</script>
+</body>
+</html>

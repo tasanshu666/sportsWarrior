@@ -1,0 +1,59 @@
+﻿变量ID,类别,变量名,起点值,单位,状态,rationale,验证路径,调参方向,对应demo常量
+N01,标定,示范次数,3,次,有 rationale,8岁与12岁体型差大；幅度用于识别归一化不缩动作次数,开局30s采样中位数稳定性,漏判高则增加示范次数,CALIBRATION.reps
+N02,标定,标定采样窗,30,秒,有 rationale,足够采集3次示范且不让儿童失去耐心,儿童完成率与动作幅度方差,过快则延长至45秒,CALIBRATION.durationSec
+N03,窗口,救场窗口,3.5,秒,[PLACEHOLDER],考认知反应不按体型缩；给祭祀看清光圈并抬臂的余量,儿童首次窗口内成功率>=70%,偏低则+0.5s；软耦合则-1.0s,WINDOW.healSec
+N04,对等,双端每轮主动作次数,各5,次,有 rationale,战士深蹲3+挥砍2 对 祭祀深蹲3+祈光2；运动量完全对等,双端workReps增量相等与Borg RPE差<=3,一方喊累则同步调低双方组数,ACTION.squatReps/attackReps
+N05,对等,运动量失衡阈值,15,%,[PLACEHOLDER],双端workReps差超过15%即提示等等队友；防代练与划水,3局亲子实测动作数差分布,频繁误报则放宽至20%；划水未报则收紧至10%,WORLD.workGapLimit
+N06,折算,相对幅度上限,1.2,倍,[PLACEHOLDER],仅用于识别异常值裁剪与贡献呈现；运动量按次数对等计算,真机幅度分布,过宽松致误判则降至1.0,CONTRIBUTION.maxRatio
+N07,窗口,read条预告时长,2.0,秒,[PLACEHOLDER],给祭祀预备动作与呼喊的时间,儿童窗口内成功率与提前量,孩子来不及则延长至2.5秒,WINDOW.telegraphSec
+N08,节奏,Boss读条间隔(基础),1.8,秒,[PLACEHOLDER],三段式节奏 idle->telegraph->window->recover,窗口衔接流畅度与无冷场,太快则+0.4秒,WINDOW.idleSec
+N09,节奏,喘息时长,1.2,秒,[PLACEHOLDER],救场/重击后的短暂缓冲,连携演出是否遮挡下一段读条,漏读条则压至0.8秒,WINDOW.recoverSec
+N10,温柔度,窗外施法系数,0.5,倍,[PLACEHOLDER],温柔但不空转；保耦合强度,全程零呼喊仍能满连携则判耦合失效,软耦合则降为0.25并去连携,CAST.outsideWindowFactor
+N11,连携,全额解围连携增量,2,点,[PLACEHOLDER],让祭祀救场直接推进家庭合体技,单局合体触发2-4次,过频则降为1点,COMBO.fullHealGain
+N12,连携,画圈连携增量,1,点,[PLACEHOLDER],清诅咒与常规施法也能攒连携但不替代救场,单局画圈占比,过高致忽略救场则降为0.5,COMBO.circleGain
+N13,连携,合体技满槽阈值,6,点,[PLACEHOLDER],约3次窗口救场触发一次共享高回声,单局合体触发2-4次,按单局节奏调整,COMBO.threshold
+N14,连携,满槽保留时长,8,秒,[PLACEHOLDER],给战士接招余量,战士接招成功率>=80%,偏低则延长至10秒,COMBO.holdSec
+N15,演出,合体技伤害,60,点,[PLACEHOLDER],共享高回声的伤害脉冲,合体后Boss血量曲线,过强致跳过刷怪则降,COMBO.comboDamage
+N16,防误触,动作冷却,0.25,秒,[PLACEHOLDER],抑制静止摆手误触发,误触发率<5%,误触高则加长至0.4秒,ACTION.cooldownSec
+N17,容错,连续未救降频阈值,3,次,[PLACEHOLDER],防止亲子局连续崩盘,失败局儿童情绪与继续意愿,仍崩盘则2次触发降频,BOSS.mercyAfterMisses
+N18,容错,Boss伤害保底上限,25,点/次,[PLACEHOLDER],避免单次重击直接打穿战士血条,战士HP曲线连续性,按战士最大HP比例重算,BOSS.maxHitDamage
+N19,安全,客厅活动半径,1.5,米,[PLACEHOLDER],挥臂跳跃不碰电视与家具,客厅实测,空间小则改低幅度动作组,SAFETY.radiusM
+N20,识别,IMU采样率,50,Hz,有 rationale,文献50Hz+滑窗HAR精度96%-97%；BHI385 50Hz<500µA,真机漏判率与功耗,延迟高可降到30Hz,SENSOR.sampleHz
+N21,识别,滑窗长度与重叠,0.8秒/40%,秒/%,有 rationale,低性能MCU实时HAR常用配置,动作边界延迟与分类抖动,抖动则调短窗,RECOGNITION.windowSec
+N22,同步,LAN端到端延迟预算,<150,毫秒,有 rationale,动作完成窗0.4-0.8s远大于LAN RTT，无需帧同步,局域网三端实测,超预算则排查Wi-Fi而非改架构,SYNC.maxLatencyMs
+N23,世界,精英触发小怪数,8,只,[PLACEHOLDER],按单局动作预算倒推：约4轮x5动作/人=每人20动作后给精英脉冲,首次精英出现时间与双方RPE,过早则10只；过晚则6只,WORLD.eliteAfterMobs
+N24,世界,Boss开放小怪数,12,只,[PLACEHOLDER],12只x每轮双人10动作≈每人60主动作+事件动作≈60-80预算≈10分钟,单局Boss开放时刻应在8-11分钟,超过12分钟则降到10只,WORLD.bossAfterMobs
+N25,世界,小怪经验,12,点,[PLACEHOLDER],Lv2门槛50≈4只小怪≈2分钟让首次升级落在单局前段,首次升级耗时应<=3分钟,升级太慢则+3；太快则-2,WORLD.mobExp
+N26,世界,小怪金币,8,点,[PLACEHOLDER],每杀约4只够一次装备强化/技能解锁,单局金币产出与消耗比,溢出则降；卡钱则升,WORLD.mobGold
+N27,世界,精英经验金币倍率,2.5,倍,[PLACEHOLDER],精英作为阶段性奖励脉冲,精英击杀后的升级与装备反馈,反馈弱则升至3,WORLD.eliteMultiplier
+N28,世界,Boss经验金币倍率,5,倍,[PLACEHOLDER],Boss为单局最大成长脉冲,击败Boss后的战力跃升,过强致跳关则降至4,WORLD.bossMultiplier
+N29,成长,升级经验门槛,50+35×(Lv-1),点,[PLACEHOLDER],Lv2=50/Lv3=85/Lv4=120/Lv5=155；约2-3局解锁全部动作,单局解锁动作数1-2个,一局全解锁则加大步长,WORLD.expBase/expStep
+N30,成长,祝福升级结晶消耗,3,点/级,[PLACEHOLDER],每分解3件装备升1级祝福；技能按等级自动解锁不收金币,祝福等级与稀有掉率曲线,升级太慢则降至2,WORLD.blessCrystalsPerLevel
+N31,成长,装备强化价格(金币),20,点/次,[PLACEHOLDER],金币第二sink；强化只加数值不降动作门槛,强化后运动量不变,若运动量下降则回滚,WORLD.goldPerEnhance
+N32,成长,装备强化增益,12,%,[PLACEHOLDER],线性小幅增益避免数值膨胀压过动作本身,强化前后Boss击杀轮数差,一轮秒杀则降至8%,WORLD.enhanceBonus
+N33,掉落,小怪掉装率,25,%,[PLACEHOLDER],约每4只光柱一次；保持期待不泛滥,单局光柱次数6-10次,太少则升；刷屏则降,WORLD.dropMob
+N34,掉落,精英掉装率,60,%,[PLACEHOLDER],精英作为高品质装备主要来源,精英掉落品质分布,高品质过少则升,WORLD.dropElite
+N35,掉落,Boss掉装率,100,%,[PLACEHOLDER],Boss保底稀有装备给挑战确定回报,Boss首杀与复刷掉落,复刷无动力则加专属词条,WORLD.dropBoss
+N36,掉落,初始品质权重(普/精/稀),62/30/8,%,[PLACEHOLDER], Blessing前稀有8%留给成长空间,祝福等级与稀有掉率曲线,前期太干则稀有提至12%,WORLD.qualityWeights
+N37,掉落,每分解装备祝福结晶,1,点,[PLACEHOLDER],多余装备唯一sink；借鉴英雄没有闪奥术结晶循环,祝福等级提升速度,升级太慢则提至2,WORLD.blessPerDecompose
+N38,掉落,每级祝福品质加成,4,%,[PLACEHOLDER],缓慢抬升高品质概率避免一夜毕业,祝福1-10级稀有掉率曲线,毕业过快则降至2.5%,WORLD.blessQualityBoost
+N39,世界,诅咒减伤系数,0.4,倍,[PLACEHOLDER],祭祀画圈清诅咒的必要性；不清则战士输出降60%,精英战祭祀画圈响应率,孩子漏做则降至0.6,WORLD.curseDamageFactor
+N40,世界,小怪基础HP/每层增量,60/18,点,[PLACEHOLDER],按战士每轮约40-55伤害倒推：首层2轮杀一只,单轮击杀节奏是否2-3轮,杀太快则+10；太磨则-10,WORLD.mobHpBase/perLayer
+N41,世界,Boss基础HP/每层增量,480/120,点,[PLACEHOLDER],需容纳至少两轮两段式救场让合体技有机会登场；首层Boss战约2-3分钟,Boss战时长/合体技触发次数/撤退率,连携未满就击杀则升；撤退率>50%则降,WORLD.bossHpBase/perLayer
+N42,强度,深蹲蓄力增伤,0.5,倍/次,[PLACEHOLDER],3次深蹲满蓄力=×2.5输出；让深蹲成为值得做的准备动作,蓄力后挥砍伤害反馈,蓄力无感则升至0.7,ACTION.squatChargePerRep
+N43,强度,挥砍基础伤害,12,点,[PLACEHOLDER],与N40小怪HP配套决定击杀轮数,每轮小怪掉血占比,太刮则升；秒杀则降,ACTION.slashBaseDamage
+N44,强度,祈光基础治疗/伤害,8/6,点,[PLACEHOLDER],祭祀主动作与战士对等产出；不沦为纯挂机,结算页双方贡献占比,祭祀贡献低则升,ACTION.prayBaseHeal/BaseDamage
+N45,强度,体力债上限,60,点,[PLACEHOLDER],约7-8次挥砍触发一次喘息动作，防无脑连刷,单局喘息触发次数,从不触发则降；太频则升,ACTION.staminaMax
+N46,识别,标定点数,3,次,[PLACEHOLDER],3次主动作峰自动结束标定；替代固定6秒，减少等待与儿童掉线,标定完成耗时与首次有效动作时间,太慢则降至2；误采则升至4,ImuRecognizer.TUNING.calibReps
+N47,识别,标定超时兜底,12000,ms,[PLACEHOLDER],乱动或未戴稳时进宽松模式，绝不阻塞开局,标定超时率,超时率>20%则放宽calibPeakMinG,ImuRecognizer.TUNING.calibMaxMs
+N48,识别,静止噪声底倍数,3.0,倍,[PLACEHOLDER],前800ms采静止基线；阈值=max(个人峰值缩放,噪声底×3)，压低静止误触,<5%静止误触率,误触高则升；漏判高则降,ImuRecognizer.TUNING.noiseFloorMul
+N49,识别,举臂接近阈值提示系数,0.55,倍,[PLACEHOLDER],达到55%阈值未触发时给「再举高一点」柔提示，不判失败,窗口期首次举臂成功率与儿童挫败反馈,挫败高则降至0.45,ImuRecognizer.TUNING.armRaiseNearMul
+N50,口令,语音播报最小间隔,1400,ms,[PLACEHOLDER],同句去重+优先级抢断；避免状态刷新反复念，窗口口令可抢断,亲子对口令响应与吵闹感,太吵则升；反应慢则降,VoiceCoach.minGapMs
+N51,救场,破绽窗口时长,5.0,秒,[PLACEHOLDER],两段式救场第一段：给举臂留足反应时间,窗口内首次举臂成功率,超时多则升；Boss节奏拖沓则降,WINDOW.healSec
+N52,救场,救场追击时长/次数,4.0/3,秒/次,[PLACEHOLDER],举臂锁破绽后双方各补3下动作才拿全额连携；运动量仍对等,追击完成率与连携获取节奏,完成率<70%则升时长或降次数,RESCUE.followSec/followReps
+N53,救场,锁破绽回血/追击完成额外回血,10/8,点,[PLACEHOLDER],先给即时救到反馈再给追击奖励，不把救到做成门槛惩罚,救场期队伍血线,掉血过快则升,RESCUE.lockHeal/fullHealBonus
+N54,技能,挥砍/祈光CD,0.6/0.9,秒,[PLACEHOLDER],防连放；CD中动作照常计入运动量、只不触发高额效果,技能释放频率与动作总数比,刷技能过多则升,CONFIG.SKILL_CD.slash/pray
+N55,技能,开合跳/画圈CD,6/8,秒,[PLACEHOLDER],高阶技能长CD匹配更大运动量；举臂解围与合体技接招不吃普通CD,大招占比与救场可用性,大招太频则升,SKILL_CD.jump/circle
+N56,世界,小怪反击间隔/伤害,3.2/2,秒/点,[PLACEHOLDER],精英反击4点；让小怪有攻击动作与掉血，逼祭祀持续祈光,队伍血线波动与祈光次数,掉血太凶则降伤害,MOB_ATTACK
+N57,结算,运动报告触发时长,12,分钟,[PLACEHOLDER],12–15分钟单局目标；弹双方动作数/救场/合体技/估算消耗,单局实际时长与继续玩比例,过早退出则升,host.html sessionStart
+N58,结算,单次动作估算消耗,0.55,千卡/次,[PLACEHOLDER],仅作家庭运动激励展示，非医学测量,家长对估算值认可度,偏高则降,host.html showReport

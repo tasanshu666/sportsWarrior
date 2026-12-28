@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>动作端 · 战士与祭祀</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap playerWrap">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<h1 id="title">角色载入中</h1>
+<span class="small" id="status">未连接</span>
+</div>
+
+<div class="actionStage" id="actionStage">
+  <div class="actionIcon" id="actionIcon">🦵</div>
+  <div class="actionText" id="actionText">等待开始</div>
+  <div class="repsDots" id="repsDots"></div>
+</div>
+
+<div id="instruction" class="banner farming" style="margin-top:10px;font-size:18px;padding:12px 16px">等待开始</div>
+
+<div class="sensorCard" style="margin-top:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+  <h2>动作感应</h2>
+  <button class="btn-plain" id="voiceBtn">🔇 口令</button>
+</div>
+<p class="small" id="sensorDesc"></p>
+<button class="btn wide adult" id="startBtn" style="display:none">开启动作感应</button>
+<button class="btn wide" id="calibBtn">开始个人标定（做 3 次主动作）</button>
+<div id="signal" class="signal" style="margin-top:10px">加速度 0.00 g　|　角速度 0 °/s　|　个人峰值 1.00</div>
+<div id="flash" class="hint" style="display:none"></div>
+</div>
+
+<details class="playerTools" style="margin-top:12px">
+  <summary>▾ 手动动作按钮与战斗事件（无传感器时验证）</summary>
+  <div class="card" style="margin-top:8px">
+    <div id="debugBtns"></div>
+    <div class="log" id="log" style="max-height:180px;margin-top:10px"></div>
+  </div>
+</details>
+</div>
+
+<script src="/shared.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const role = params.get('role') === 'child' ? 'child' : 'adult';
+const $ = id => document.getElementById(id);
+const voice = new VoiceCoach('coopVoice_' + role, false);
+
+$('title').innerHTML = role === 'adult'
+  ? '<span class="tag adult">战士 · 爸妈</span>'
+  : '<span class="tag child">祭祀 · 宝宝</span>';
+$('startBtn').className = 'btn wide ' + role;
+$('sensorDesc').textContent = role === 'adult'
+  ? '手机装臂包/腰包固定。每轮深蹲 ×3 蓄力、挥砍 ×1 输出；和祭祀动作次数保持一致。Boss 破绽期不能自救，请喊孩子帮忙。'
+  : '手机用软布腕带或塞进小手套固定。每轮深蹲 ×3 蓄能、祈光 ×1 回血并输出；Boss 光圈变亮后举臂 ×1 救爸妈。动作次数与战士一致。';
+
+function renderVoiceBtn() { $('voiceBtn').textContent = voice.enabled ? '🔊 口令开' : '🔇 口令'; }
+renderVoiceBtn();
+$('voiceBtn').addEventListener('click', () => {
+  voice.unlock();
+  voice.setEnabled(!voice.enabled);
+  renderVoiceBtn();
+  if (voice.enabled) voice.say(role === 'adult' ? '口令已打开，一起深蹲' : '口令已打开，留意光圈举手', true);
+});
+
+const actionList = role === 'adult'
+  ? [['squat', '深蹲蓄力', 1], ['slash', '挥砍', 1], ['jump', '开合跳闪避', 3], ['circle', '画圈聚怪', 4]]
+  : [['squat', '深蹲蓄能', 1], ['pray', '祈光', 1], ['arm_raise', '举臂解围', 1], ['jump', '开合跳疾走', 3], ['circle', '画圈清诅咒', 4]];
+let currentLevel = 1;
+
+function renderDebug() {
+  $('debugBtns').innerHTML = actionList.map(([a, label, lv]) =>
+    `<button class="btn ${role}" data-action="${a}" ${currentLevel < lv ? 'disabled' : ''}>${currentLevel < lv ? '🔒 Lv' + lv + ' ' : ''}${label}</button>`
+  ).join('');
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => { voice.unlock(); sendAction({ role, action: btn.dataset.action, amplitudeRatio: 1.0 }); });
+  });
+}
+renderDebug();
+
+function flash(text) {
+  if (!text) return;
+  const el = $('flash');
+  el.style.display = 'block';
+  el.textContent = text;
+  voice.say(text);
+  clearTimeout(flash._t);
+  flash._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
+}
+
+let busySending = false;
+function sendAction(evt) {
+  if (busySending) return;
+  busySending = true;
+  setTimeout(() => { busySending = false; }, 220);
+  api('/api/event', evt).then(() => flash(`做到啦：${evt.action}`)).catch(() => {});
+}
+
+const recognizer = new ImuRecognizer(role, sendAction, (text, sig) => {
+  if (text) flash(text);
+  if (sig) $('signal').textContent = `加速度 ${sig.accMag.toFixed(2)} g　|　角速度 ${sig.gyroMag.toFixed(0)} °/s　|　个人峰值 ${sig.peak.toFixed(2)}`;
+}, hint => flash(hint));
+
+if (typeof DeviceMotionEvent !== 'undefined') $('startBtn').style.display = 'inline-flex';
+$('startBtn').addEventListener('click', async () => {
+  voice.unlock();
+  try {
+    await recognizer.start();
+    $('startBtn').textContent = '动作感应已开启';
+    $('startBtn').disabled = true;
+    flash('感应已开启，可以开始做动作');
+  } catch (e) { flash(e.message); }
+});
+$('calibBtn').addEventListener('click', () => { voice.unlock(); recognizer.startCalibration(); });
+
+api('/api/join', { role }).then(r => {
+  sessionStorage.setItem('coopClientId', r.clientId);
+  connectStream(render);
+});
+
+function setAction(icon, text, reps, done, urgent) {
+  $('actionIcon').textContent = icon;
+  $('actionText').textContent = text;
+  $('actionStage').classList.toggle('urgent', !!urgent);
+  $('repsDots').innerHTML = reps > 1
+    ? Array.from({ length: reps }, (_, i) => `<span class="dot ${i < done ? 'done' : ''}"></span>`).join('')
+    : '';
+}
+
+function render(snap) {
+  const s = snap.state, cfg = snap.config;
+  if (s.level !== currentLevel) { currentLevel = s.level; renderDebug(); }
+  $('status').textContent = `Lv${s.level} · 动作 ${s[role].workReps}`;
+
+  let lines;
+  const inWindow = s.bossActive && s.phase === 'window';
+  const inRescue = s.bossActive && s.phase === 'rescue';
+  const need = cfg.ACTION.squatReps;
+  const done = Math.min(need, s[role].chargeReps);
+
+  if (inWindow) {
+    lines = role === 'child'
+      ? ['🟠 光圈亮了！马上举臂 ×1', '先锁住破绽不掉血，随后两人一起补动作']
+      : ['破绽中！你无法自救', '大喊「宝宝救我」，等祭祀举臂'];
+    if (role === 'child') setAction('✋', '马上举臂救爸妈！', 0, 0, true);
+    else setAction('📣', '喊宝宝救我', 0, 0, true);
+  } else if (inRescue) {
+    const fNeed = cfg.RESCUE.followReps;
+    const fDone = Math.min(fNeed, s.rescue[role === 'adult' ? 'adultDone' : 'childDone']);
+    lines = ['✅ 救到了！两人一起补动作', `补满 ${fNeed} 下拿全额连携 · 你已完成 ${fDone}/${fNeed}`];
+    setAction(role === 'adult' ? '⚔️' : '🙏', `补动作 ×${fNeed - fDone}`, fNeed, fDone, true);
+  } else if (s.bossActive) {
+    lines = role === 'adult'
+      ? ['Boss 战：深蹲 ×3 + 挥砍', `连携 ${s.combo}/${cfg.COMBO.threshold} · 满槽后挥砍放合体技`]
+      : ['Boss 战：深蹲蓄能 + 祈光', `留意光圈变亮 · 已救到 ${s.child.healCount} 次`];
+    if (done < need) setAction('🦵', `深蹲 ×${need - done}`, need, done, false);
+    else setAction(role === 'adult' ? '⚔️' : '🙏', role === 'adult' ? (s.combo >= cfg.COMBO.threshold ? '挥砍！放合体技' : '挥砍 ×1') : '祈光 ×1', 0, 0, false);
+  } else {
+    lines = role === 'adult'
+      ? ['和祭祀一起刷小怪！', `深蹲 ${done}/${need} 蓄力 → 挥砍 · 动作 ${s.adult.workReps} 次`]
+      : ['和战士一起刷小怪！', `深蹲 ${done}/${need} 蓄能 → 祈光 · 动作 ${s.child.workReps} 次`];
+    if (role === 'child' && s.eliteCursed) setAction('🌀', '画圈清诅咒', 0, 0, false);
+    else if (done < need) setAction('🦵', `深蹲 ×${need - done}`, need, done, false);
+    else setAction(role === 'adult' ? '⚔️' : '🙏', role === 'adult' ? '挥砍 ×1' : '祈光 ×1', 0, 0, false);
+  }
+  $('instruction').className = 'banner ' + (s.bossActive ? s.phase : 'farming');
+  $('instruction').innerHTML = `<div>${lines[0]}</div><div style="font-size:13px;font-weight:500;opacity:.85;margin-top:6px">${lines[1]}</div>`;
+  $('log').innerHTML = s.log.slice(0, 8).map(x =>
+    `<div class="row"><span class="t">${fmtClock(x.t)}</span><span class="w ${x.who}">${escapeHtml(x.who)}</span><span>${escapeHtml(x.text)}</span></div>`
+  ).join('');
+}
+</script>
+</body>
+</html>
