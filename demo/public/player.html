@@ -29,7 +29,11 @@
 <p class="small" id="sensorDesc"></p>
 <button class="btn wide adult" id="startBtn" style="display:none">开启动作感应</button>
 <button class="btn wide" id="calibBtn">开始个人标定（做 3 次主动作）</button>
-<div id="signal" class="signal" style="margin-top:10px">加速度 0.00 g　|　角速度 0 °/s　|　个人峰值 1.00</div>
+<div id="signal" class="signal" style="margin-top:10px">线性加速度 0.00 g　|　角速度 0 °/s　|　个人峰值 1.00</div>
+<canvas id="wave" width="320" height="72" style="width:100%;height:72px;margin-top:8px;border-radius:8px;background:rgba(0,0,0,.35)"></canvas>
+<div id="diagStats" class="signal" style="margin-top:6px">诊断：等待标定</div>
+<div id="calibReport" class="small" style="margin-top:6px"></div>
+<button class="btn-plain" id="copyDiag" style="margin-top:8px">📋 复制诊断报告（发给 AI 调阈值）</button>
 <div id="flash" class="hint" style="display:none"></div>
 </div>
 
@@ -99,10 +103,103 @@ function sendAction(evt) {
   api('/api/event', evt).then(() => flash(`做到啦：${evt.action}`)).catch(() => {});
 }
 
+// 真机校准诊断：波形 + 识别计数 + 一键复制报告（局域网 HTTP 下 clipboard API 可能不可用，故带降级）
+const waveBuf = [];
+let lastDraw = 0, lastSignal = 0, latestSig = null;
+function drawWave(sig) {
+  const cv = $('wave'), ctx = cv.getContext('2d');
+  if (!ctx) return;
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,.12)';
+  ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+  const hi = 1.35 * sig.accScale;
+  const yThr = H / 2 - Math.min(1, hi / 3.2) * (H / 2);
+  ctx.strokeStyle = 'rgba(255,180,90,.55)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(0, yThr); ctx.lineTo(W, yThr); ctx.stroke();
+  ctx.setLineDash([]);
+  if (waveBuf.length > 1) {
+    const step = W / 120;
+    ctx.strokeStyle = '#6ee7a8'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    waveBuf.forEach((p, i) => {
+      const x = W - (waveBuf.length - 1 - i) * step;
+      const y = H / 2 - Math.min(1, p.acc / 3.2) * (H / 2);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(130,190,255,.85)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    waveBuf.forEach((p, i) => {
+      const x = W - (waveBuf.length - 1 - i) * step;
+      const y = H / 2 - Math.min(1, (p.gyro / 45) / 3.2) * (H / 2);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '10px sans-serif';
+  ctx.fillText('绿=线性加速度g  蓝=角速度/45  橙虚线=起身峰阈值', 6, 12);
+}
+function renderDiag(sig, rec) {
+  const d = rec.diag;
+  $('diagStats').textContent = `噪声底 ${sig.noiseFloor.toFixed(3)} g · accScale ${sig.accScale.toFixed(2)} · scale ${sig.scale.toFixed(2)} · 识别：深蹲${d.squat} 挥砍${d.slash} 举臂${d.arm_raise} 祈光${d.pray} 跳${d.jump} 圈${d.circle}`;
+  if (rec.calibReport) {
+    const r = rec.calibReport;
+    $('calibReport').textContent = `标定报告(${r.reason === 'reps' ? '3次示范' : '超时兜底'})：个人峰值 ${r.peak} · 噪声底 ${r.noiseFloor} · accScale ${r.accScale} · scale ${r.scale}`;
+  }
+}
 const recognizer = new ImuRecognizer(role, sendAction, (text, sig) => {
   if (text) flash(text);
-  if (sig) $('signal').textContent = `加速度 ${sig.accMag.toFixed(2)} g　|　角速度 ${sig.gyroMag.toFixed(0)} °/s　|　个人峰值 ${sig.peak.toFixed(2)}`;
+  if (sig) {
+    latestSig = sig;
+    const now = Date.now();
+    if (now - lastSignal > 120) {
+      lastSignal = now;
+      $('signal').textContent = `线性加速度 ${sig.accMag.toFixed(2)} g　|　角速度 ${sig.gyroMag.toFixed(0)} °/s　|　个人峰值 ${sig.peak.toFixed(2)}`;
+      renderDiag(sig, recognizer);
+    }
+    if (now - lastDraw > 90) {
+      lastDraw = now;
+      waveBuf.push({ acc: sig.accMag, gyro: sig.gyroMag });
+      if (waveBuf.length > 120) waveBuf.shift();
+      drawWave(sig);
+    }
+  }
 }, hint => flash(hint));
+
+function buildDiagText() {
+  const s = latestSig, r = recognizer;
+  return [
+    'sportsWarrior M3b 真机校准诊断',
+    'role=' + role,
+    'UA=' + navigator.userAgent,
+    'calibReport=' + JSON.stringify(r.calibReport),
+    'signal=' + JSON.stringify(s && {
+      accMag: Number(s.accMag.toFixed(3)), gyroMag: Number(s.gyroMag.toFixed(1)),
+      noiseFloor: Number(s.noiseFloor.toFixed(3)), accScale: Number(s.accScale.toFixed(2)),
+      scale: Number(s.scale.toFixed(2)), peak: Number(s.peak.toFixed(2))
+    }),
+    'counts=' + JSON.stringify(r.diag),
+    'emitLog=' + JSON.stringify(r.diag.emitLog.slice(0, 20)),
+    'TUNING=' + JSON.stringify(r.TUNING)
+  ].join('\n');
+}
+$('copyDiag').addEventListener('click', () => {
+  const text = buildDiagText();
+  const done = () => flash('诊断报告已复制，发给 AI 即可按实测调阈值');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else fallbackCopy(text, done);
+});
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (_) { flash('复制失败，请手动选中诊断信息'); }
+  ta.remove();
+}
 
 if (typeof DeviceMotionEvent !== 'undefined') $('startBtn').style.display = 'inline-flex';
 $('startBtn').addEventListener('click', async () => {

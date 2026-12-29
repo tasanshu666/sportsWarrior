@@ -57,3 +57,5 @@ N55,技能,开合跳/画圈CD,6/8,秒,[PLACEHOLDER],高阶技能长CD匹配更�
 N56,世界,小怪反击间隔/伤害,3.2/2,秒/点,[PLACEHOLDER],精英反击4点；让小怪有攻击动作与掉血，逼祭祀持续祈光,队伍血线波动与祈光次数,掉血太凶则降伤害,MOB_ATTACK
 N57,结算,运动报告触发时长,12,分钟,[PLACEHOLDER],12–15分钟单局目标；弹双方动作数/救场/合体技/估算消耗,单局实际时长与继续玩比例,过早退出则升,host.html sessionStart
 N58,结算,单次动作估算消耗,0.55,千卡/次,[PLACEHOLDER],仅作家庭运动激励展示，非医学测量,家长对估算值认可度,偏高则降,host.html showReport
+N59,识别,重力低通系数,0.15,,[PLACEHOLDER],Android 多数只给含重力值；低通估计重力再扣除，使阈值跨设备可比,含重力静止误触率与挥砍识别率,漂移大则降；响应慢则升,ImuRecognizer.TUNING.gravityAlpha
+N60,识别,峰值回落判定比例,0.62,倍,[PLACEHOLDER],能量从峰值回落到62%才记一次完整起伏峰；避免持续挥臂被拆成多次,3次示范标定峰计数与挥砍单次识别数,漏峰则升；重复计则降,ImuRecognizer.TUNING.fallEdgeRatio
